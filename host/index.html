@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Host Stand — Bookings</title>
+<meta name="theme-color" content="#1a1a1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--red:#cc1e16;--gold:#c47f0a;--dark:#1a1a1a;--border:#e0d9ce;--muted:#7a7060;--bg:#faf7f2;--ok:#1f7a3a;--blue:#2e7fd4}
+body{background:var(--bg);color:var(--dark);font-family:Barlow,system-ui,sans-serif}
+header{background:var(--dark);color:#fff;padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font:28px "Bebas Neue",sans-serif;line-height:1;flex:1}
+header small{display:block;font:700 11px "Barlow Condensed",sans-serif;letter-spacing:2px;color:#bbb;text-transform:uppercase}
+header input{width:auto}
+header button,header input{min-height:40px;padding:6px 10px;border:1px solid #444;background:#2a2a2a;color:#fff;font:600 15px Barlow,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:1rem}
+.stat{background:#fff;padding:.6rem;text-align:center}
+.stat b{display:block;font:34px "Bebas Neue",sans-serif;color:var(--red);line-height:1}
+.stat span{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.bar{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 14px;border:0;background:var(--red);color:#fff;font:700 15px "Barlow Condensed",sans-serif;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--dark);border:1px solid var(--border)}
+.btn.ok{background:var(--ok)}.btn.gold{background:var(--gold)}.btn.grey{background:#777}.btn.blue{background:var(--blue)}
+.btn:disabled{opacity:.5}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{background:#fff;border:1px solid var(--border);border-left:5px solid var(--ok);padding:.6rem .8rem;display:grid;grid-template-columns:78px 1fr auto;gap:.6rem;align-items:center}
+.row.pending{border-left-color:var(--gold)}.row.seated{border-left-color:var(--blue)}
+.row.completed,.row.cancelled,.row.no_show,.row.expired{border-left-color:#bbb;opacity:.6}
+.time{font:26px "Bebas Neue",sans-serif;line-height:1}
+.time small{display:block;font:600 12px Barlow,sans-serif;color:var(--muted)}
+.who{min-width:0}
+.who b{font-size:16px}
+.who .meta{font-size:13px;color:var(--muted)}
+.who .notes{font-size:13px;background:#fff8ed;padding:2px 6px;margin-top:3px;display:inline-block}
+.actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.actions .btn{min-height:40px;padding:6px 10px;font-size:13px}
+.badge{display:inline-block;padding:1px 7px;font:700 10.5px "Barlow Condensed",sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:var(--ok);vertical-align:middle}
+.badge.pending,.badge.due{background:var(--gold)}.badge.seated{background:var(--blue)}.badge.paid{background:var(--ok)}
+.badge.completed,.badge.cancelled,.badge.no_show,.badge.expired{background:#888}
+.empty{text-align:center;color:var(--muted);padding:2rem;background:#fff;border:1px dashed var(--border)}
+.card{background:#fff;border:1px solid var(--border);padding:1rem;max-width:420px;margin:2rem auto}
+label{display:block;font-size:13px;font-weight:600;margin:.7rem 0 .25rem}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);font:16px Barlow,sans-serif;background:#fff}
+.error{padding:8px 10px;border-left:3px solid var(--red);background:#fdecea;font-size:14px;margin-top:.6rem}
+dialog{border:0;padding:1rem;width:min(420px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font:26px "Bebas Neue",sans-serif}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem}
+.toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 16px;font-size:14px;z-index:9}
+.filter{display:flex;gap:4px;margin-left:auto}
+.filter button{min-height:40px;padding:6px 10px;border:1px solid var(--border);background:#fff;font:600 13px Barlow,sans-serif;cursor:pointer}
+.filter button[aria-pressed=true]{background:var(--dark);color:#fff}
+@media(max-width:620px){.row{grid-template-columns:62px 1fr}.actions{grid-column:1/-1;justify-content:flex-start}.stats{grid-template-columns:repeat(2,1fr)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<section id="loginView" hidden>
+  <form class="card" id="loginForm">
+    <h1 style="font:34px 'Bebas Neue',sans-serif">Host stand sign-in</h1>
+    <p style="color:var(--muted);font-size:14px">For restaurant staff only.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div class="error" id="loginError" hidden></div>
+    <button class="btn" style="width:100%;margin-top:1rem" id="loginBtn">Sign in</button>
+  </form>
+</section>
+
+<!-- ===== APP ===== -->
+<section id="appView" hidden>
+  <header>
+    <h1><span id="rName">Bookings</span><small id="rSub">Host stand</small></h1>
+    <button id="prevDay" aria-label="Previous day">‹</button>
+    <input type="date" id="day" aria-label="Day">
+    <button id="nextDay" aria-label="Next day">›</button>
+    <button id="todayBtn">Today</button>
+    <button id="logout">Sign out</button>
+  </header>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b id="sBookings">0</b><span>Bookings</span></div>
+      <div class="stat"><b id="sCovers">0</b><span>Guests expected</span></div>
+      <div class="stat"><b id="sSeated">0</b><span>Seated now</span></div>
+      <div class="stat"><b id="sDeposits">0</b><span>Deposits due</span></div>
+    </div>
+    <div class="bar">
+      <button class="btn blue" id="walkInBtn">+ Walk-in</button>
+      <button class="btn ghost" id="phoneBtn">+ Phone booking</button>
+      <div class="filter" role="group" aria-label="Filter">
+        <button aria-pressed="true" data-f="active">Active</button>
+        <button aria-pressed="false" data-f="all">All</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:1rem">Updates every 20 seconds · <span id="updated"></span></p>
+  </div>
+</section>
+
+<dialog id="walkInDlg">
+  <form method="dialog" id="walkInForm">
+    <h2>Seat a walk-in</h2>
+    <div class="grid2">
+      <div><label for="wParty">People</label><input id="wParty" type="number" min="1" max="40" value="2" required></div>
+      <div><label for="wTable">Table</label><select id="wTable"><option value="">Best free table</option></select></div>
+    </div>
+    <label for="wName">Name (optional)</label><input id="wName" placeholder="Walk-in">
+    <div class="error" id="wError" hidden></div>
+    <div class="bar" style="margin:1rem 0 0"><button class="btn blue" value="ok">Seat now</button><button class="btn ghost" value="cancel" formnovalidate>Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="phoneDlg">
+  <form method="dialog" id="phoneForm">
+    <h2>Phone / WhatsApp booking</h2>
+    <div class="grid2">
+      <div><label for="pDate">Date</label><input id="pDate" type="date" required></div>
+      <div><label for="pTime">Time</label><input id="pTime" type="time" step="900" required></div>
+      <div><label for="pParty">People</label><input id="pParty" type="number" min="1" max="40" value="2" required></div>
+      <div><label for="pSource">Came via</label><select id="pSource"><option value="phone">Phone call</option><option value="whatsapp">WhatsApp</option></select></div>
+    </div>
+    <label for="pName">Guest name</label><input id="pName" required>
+    <label for="pPhone">Guest phone (they'll get an SMS)</label><input id="pPhone" type="tel" placeholder="07XX XXX XXX">
+    <label for="pNotes">Notes</label><input id="pNotes">
+    <div class="error" id="pError" hidden></div>
+    <div class="bar" style="margin:1rem 0 0"><button class="btn" value="ok">Save booking</button><button class="btn ghost" value="cancel" formnovalidate>Close</button></div>
+  </form>
+</dialog>
+
+<script src="../assets/booking-config.js"></script>
+<script>
+"use strict";
+const CFG = window.BOOKING_CONFIG || {};
+const $ = (id) => document.getElementById(id);
+const show = (el, on) => { el.hidden = !on; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ugx = (n) => "UGX " + Number(n).toLocaleString("en-US");
+const S = { session: null, restaurant: null, tables: [], rows: [], filter: "active", day: null };
+
+const ERR = {
+  slot_unavailable: "No free table fits that party at that time.",
+  invalid_transition: "That change isn't allowed for this booking any more.",
+  invalid_phone: "That phone number doesn't look right.",
+  forbidden: "Your account isn't linked to this restaurant.",
+  invalid_name: "Please enter the guest's name.",
+  "Invalid login credentials": "Wrong email or password.",
+};
+const friendly = (e) => { const m = String(e && e.message || e); const k = Object.keys(ERR).find((x) => m.includes(x)); return k ? ERR[k] : m; };
+function toast(msg) {
+  document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+// ---------- Supabase REST (Auth + PostgREST) with plain fetch ----------
+async function call(path, { method = "GET", body, auth = true } = {}) {
+  if (auth) await ensureFresh();
+  const headers = { apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" };
+  headers.Authorization = `Bearer ${auth && S.session ? S.session.access_token : CFG.supabaseAnonKey}`;
+  const res = await fetch(CFG.supabaseUrl + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => null);
+  if (res.status === 401 && auth) { logout(); throw new Error("Session expired, please sign in again."); }
+  if (!res.ok) throw new Error((data && (data.message || data.error_description || data.msg)) || res.statusText);
+  return data;
+}
+const rpc = (fn, args) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: args });
+
+function saveSession(s) {
+  S.session = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000 };
+  localStorage.setItem("hostSession", JSON.stringify(S.session));
+}
+async function ensureFresh() {
+  if (!S.session || Date.now() < S.session.expires_at - 60000) return;
+  const s = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: S.session.refresh_token }, auth: false });
+  saveSession(s);
+}
+function logout() {
+  localStorage.removeItem("hostSession"); S.session = null; clearInterval(S.timer);
+  show($("appView"), false); show($("loginView"), true);
+}
+
+// ---------- Time helpers (restaurant time zone) ----------
+const tz = () => (S.restaurant && S.restaurant.timezone) || "Africa/Kampala";
+const localDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: tz() }).format(d);
+const fmtTime = (iso) => new Intl.DateTimeFormat("en-US", { timeZone: tz(), hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+function offsetFor(date) { // "+03:00" for Africa/Kampala
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: tz(), timeZoneName: "longOffset" })
+    .formatToParts(new Date(date + "T12:00:00Z")).find((p) => p.type === "timeZoneName").value;
+  const m = name.match(/GMT([+-]\d{2}):?(\d{2})?/); return m ? `${m[1]}:${m[2] || "00"}` : "+00:00";
+}
+const localToIso = (date, time) => new Date(`${date}T${time}:00${offsetFor(date)}`).toISOString();
+const addDays = (date, n) => { const d = new Date(date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+// ---------- Data ----------
+async function loadRestaurant() {
+  const staff = await call("/rest/v1/restaurant_staff?select=role,restaurants(id,name,slug,timezone,phone)");
+  if (!staff.length) throw new Error("forbidden");
+  S.restaurant = staff[0].restaurants;
+  $("rName").textContent = S.restaurant.name;
+  S.tables = await call(`/rest/v1/dining_tables?select=id,label,min_seats,max_seats&restaurant_id=eq.${S.restaurant.id}&is_active=eq.true&order=max_seats,label`);
+  $("wTable").innerHTML = '<option value="">Best free table</option>' +
+    S.tables.map((t) => `<option value="${t.id}">${esc(t.label)} (${t.min_seats}–${t.max_seats})</option>`).join("");
+}
+async function loadDay() {
+  const from = localToIso(S.day, "00:00"), to = localToIso(addDays(S.day, 1), "00:00");
+  S.rows = await call(`/rest/v1/reservations?select=*,dining_tables(label)&restaurant_id=eq.${S.restaurant.id}` +
+    `&starts_at=gte.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at,created_at`);
+  render();
+  $("updated").textContent = "last updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ---------- Rendering ----------
+const ACTIVE = ["pending", "confirmed", "seated"];
+const ACTIONS = {
+  pending:   [["confirmed", "Confirm", "ok"], ["cancelled", "Cancel", "grey"]],
+  confirmed: [["seated", "Seat", "blue"], ["no_show", "No-show", "grey"], ["cancelled", "Cancel", "grey"]],
+  seated:    [["completed", "Done / free table", "ok"]],
+  no_show:   [["seated", "Arrived late, seat", "blue"]],
+};
+const LABEL = { pending: "Awaiting deposit", confirmed: "Confirmed", seated: "Seated", completed: "Done", no_show: "No-show", cancelled: "Cancelled", expired: "Hold lapsed" };
+const SOURCE = { web: "Online", walk_in: "Walk-in", phone: "Phone", whatsapp: "WhatsApp" };
+
+function render() {
+  const rows = S.rows.filter((r) => S.filter === "all" || ACTIVE.includes(r.status) || r.status === "no_show");
+  const live = S.rows.filter((r) => ACTIVE.includes(r.status));
+  $("sBookings").textContent = live.filter((r) => r.source !== "walk_in").length;
+  $("sCovers").textContent = live.reduce((n, r) => n + r.party_size, 0);
+  $("sSeated").textContent = S.rows.filter((r) => r.status === "seated").reduce((n, r) => n + r.party_size, 0);
+  $("sDeposits").textContent = S.rows.filter((r) => r.deposit_status === "due" && r.status === "pending").length;
+
+  if (!rows.length) { $("list").innerHTML = `<div class="empty">No ${S.filter === "active" ? "active " : ""}bookings for this day.</div>`; return; }
+  $("list").innerHTML = rows.map((r) => {
+    const acts = (ACTIONS[r.status] || []).map(([s, l, c]) => `<button class="btn ${c}" data-id="${r.id}" data-s="${s}">${l}</button>`);
+    if (r.deposit_status === "due" && ["pending", "expired"].includes(r.status))
+      acts.unshift(`<button class="btn gold" data-id="${r.id}" data-dep="1">Deposit received</button>`);
+    const phone = r.guest_phone ? ` · <a href="tel:${esc(r.guest_phone)}">${esc(r.guest_phone.replace(/^\+256/, "0"))}</a>` : "";
+    const dep = r.deposit_status !== "none" ? ` <span class="badge ${r.deposit_status}">Deposit ${esc(r.deposit_status)} ${ugx(r.deposit_ugx)}</span>` : "";
+    return `<div class="row ${r.status}">
+      <div class="time">${fmtTime(r.starts_at).replace(/\s?[AP]M/i, "")}<small>${fmtTime(r.starts_at).slice(-2)} · ${esc(r.dining_tables ? r.dining_tables.label : "")}</small></div>
+      <div class="who"><b>${esc(r.guest_name)}</b> · ${r.party_size} ppl <span class="badge ${r.status}">${LABEL[r.status] || r.status}</span>${dep}
+        <div class="meta">${SOURCE[r.source] || r.source} · ${esc(r.code)}${phone}</div>
+        ${r.notes ? `<div class="notes">${esc(r.notes)}</div>` : ""}</div>
+      <div class="actions">${acts.join("")}</div></div>`;
+  }).join("");
+}
+
+$("list").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  const row = S.rows.find((r) => r.id === b.dataset.id);
+  b.disabled = true;
+  try {
+    if (b.dataset.dep) {
+      const ref = prompt(`MoMo transaction ID for ${row.guest_name}'s ${ugx(row.deposit_ugx)} deposit (optional):`, "");
+      if (ref === null) { b.disabled = false; return; }
+      await rpc("staff_mark_deposit_paid", { p_reservation: row.id, p_ref: ref });
+      toast("Deposit recorded, booking confirmed");
+    } else {
+      if (b.dataset.s === "cancelled" && !confirm(`Cancel ${row.guest_name}'s booking?`)) { b.disabled = false; return; }
+      await rpc("staff_set_status", { p_reservation: row.id, p_status: b.dataset.s });
+      toast(`${row.guest_name}: ${LABEL[b.dataset.s]}`);
+    }
+    await loadDay();
+  } catch (ex) { toast(friendly(ex)); b.disabled = false; }
+});
+
+// ---------- Dialogs ----------
+$("walkInBtn").onclick = () => { show($("wError"), false); $("walkInDlg").showModal(); };
+$("walkInForm").addEventListener("submit", async (e) => {
+  if (e.submitter && e.submitter.value === "cancel") return;
+  e.preventDefault();
+  try {
+    await rpc("staff_seat_walk_in", { p_restaurant: S.restaurant.id, p_party: +$("wParty").value, p_name: $("wName").value || "Walk-in",
+                                      p_table: $("wTable").value || null });
+    $("walkInDlg").close(); $("wName").value = ""; toast("Walk-in seated");
+    if (S.day !== localDate()) S.day = localDate(), $("day").value = S.day;
+    await loadDay();
+  } catch (ex) { $("wError").textContent = friendly(ex); show($("wError"), true); }
+});
+$("phoneBtn").onclick = () => { show($("pError"), false); $("pDate").value = S.day; $("phoneDlg").showModal(); };
+$("phoneForm").addEventListener("submit", async (e) => {
+  if (e.submitter && e.submitter.value === "cancel") return;
+  e.preventDefault();
+  try {
+    await rpc("staff_create_reservation", { p_restaurant: S.restaurant.id, p_starts_at: localToIso($("pDate").value, $("pTime").value),
+      p_party: +$("pParty").value, p_name: $("pName").value, p_phone: $("pPhone").value || null, p_notes: $("pNotes").value || null,
+      p_source: $("pSource").value });
+    $("phoneDlg").close(); toast("Booking saved");
+    ["pName", "pPhone", "pNotes"].forEach((id) => ($(id).value = ""));
+    S.day = $("pDate").value; $("day").value = S.day; await loadDay();
+  } catch (ex) { $("pError").textContent = friendly(ex); show($("pError"), true); }
+});
+
+// ---------- Navigation ----------
+function setDay(d) { S.day = d; $("day").value = d; loadDay().catch((e) => toast(friendly(e))); }
+$("day").onchange = () => $("day").value && setDay($("day").value);
+$("prevDay").onclick = () => setDay(addDays(S.day, -1));
+$("nextDay").onclick = () => setDay(addDays(S.day, 1));
+$("todayBtn").onclick = () => setDay(localDate());
+$("logout").onclick = () => { call("/auth/v1/logout", { method: "POST" }).catch(() => {}); logout(); };
+document.querySelectorAll(".filter button").forEach((b) => (b.onclick = () => {
+  S.filter = b.dataset.f;
+  document.querySelectorAll(".filter button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.restaurant) loadDay().catch(() => {}); });
+
+// ---------- Start ----------
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); show($("loginError"), false); $("loginBtn").disabled = true;
+  try {
+    const s = await call("/auth/v1/token?grant_type=password", { method: "POST", auth: false,
+      body: { email: $("email").value.trim(), password: $("password").value } });
+    saveSession(s); $("password").value = ""; await start();
+  } catch (ex) { $("loginError").textContent = friendly(ex); show($("loginError"), true); }
+  finally { $("loginBtn").disabled = false; }
+});
+async function start() {
+  try { await loadRestaurant(); }
+  catch (ex) { logout(); $("loginError").textContent = friendly(ex); show($("loginError"), true); return; }
+  show($("loginView"), false); show($("appView"), true);
+  S.day = localDate(); $("day").value = S.day;
+  await loadDay();
+  clearInterval(S.timer); S.timer = setInterval(() => { if (!document.hidden) loadDay().catch(() => {}); }, 20000);
+}
+(function init() {
+  if (!CFG.supabaseUrl || CFG.supabaseUrl.includes("YOUR-PROJECT")) {
+    show($("loginView"), true);
+    $("loginForm").innerHTML = '<h1 style="font:30px \'Bebas Neue\',sans-serif">Not connected yet</h1><p>Add your Supabase URL and anon key to <code>assets/booking-config.js</code> (see booking/README.md).</p>';
+    return;
+  }
+  S.session = JSON.parse(localStorage.getItem("hostSession") || "null");
+  if (S.session) start(); else show($("loginView"), true);
+})();
+</script>
+</body>
+</html>
