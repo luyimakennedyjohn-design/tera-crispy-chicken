@@ -1,7 +1,7 @@
 // Browser test for /book/ (diner) and /host/ (staff). Run via tests/e2e/run.sh.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -93,8 +93,8 @@ try {
   assert.match(await p2.textContent("#findError"), /couldn't find/);
   step("someone else's phone number cannot look up the booking");
 
-  // 6. Demo mode with the committed placeholder config
-  const demoCfg = await readFile(path.join(here, "../../../assets/booking-config.js"), "utf8");
+  // 6. Demo mode when the config still holds placeholders
+  const demoCfg = 'window.BOOKING_CONFIG={supabaseUrl:"https://YOUR-PROJECT-REF.supabase.co",supabaseAnonKey:"YOUR-SUPABASE-ANON-KEY",restaurantSlug:"tera-crispy-chicken"};';
   await p2.route("**/assets/booking-config.js", (r) => r.fulfill({ contentType: "text/javascript", body: demoCfg }));
   await p2.goto(`${BASE}/book/`, { waitUntil: "domcontentloaded" });
   await p2.locator("#demoBanner").waitFor();

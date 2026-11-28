@@ -164,7 +164,10 @@ function toast(msg) {
 async function call(path, { method = "GET", body, auth = true } = {}) {
   if (auth) await ensureFresh();
   const headers = { apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" };
-  headers.Authorization = `Bearer ${auth && S.session ? S.session.access_token : CFG.supabaseAnonKey}`;
+  // Signed-in staff send their session token. Otherwise only a legacy (JWT) anon key may go in
+  // Authorization; new publishable keys (sb_publishable_…) belong in the apikey header alone.
+  if (auth && S.session) headers.Authorization = `Bearer ${S.session.access_token}`;
+  else if (CFG.supabaseAnonKey.startsWith("eyJ")) headers.Authorization = `Bearer ${CFG.supabaseAnonKey}`;
   const res = await fetch(CFG.supabaseUrl + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => null);
   if (res.status === 401 && auth) { logout(); throw new Error("Session expired, please sign in again."); }

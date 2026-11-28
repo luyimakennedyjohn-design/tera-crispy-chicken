@@ -163,7 +163,9 @@ async function rpc(fn, args) {
   if (DEMO) return demo[fn](args);
   const res = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { apikey: CFG.supabaseAnonKey, Authorization: `Bearer ${CFG.supabaseAnonKey}`, "Content-Type": "application/json" },
+    // New publishable keys (sb_publishable_…) go in the apikey header only; legacy anon keys are JWTs.
+    headers: { apikey: CFG.supabaseAnonKey, "Content-Type": "application/json",
+               ...(CFG.supabaseAnonKey.startsWith("eyJ") ? { Authorization: `Bearer ${CFG.supabaseAnonKey}` } : {}) },
     body: JSON.stringify(args),
   });
   const body = await res.json().catch(() => null);
